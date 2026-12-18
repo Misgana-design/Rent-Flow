@@ -43,4 +43,14 @@ export class Booking {
     }
     this.status = "confirmed";
   }
+
+  cancel(): void {
+    if (this.status === "completed") {
+      throw new Error("Cannot cancel a completed booking.");
+    }
+    if (this.status === "cancelled") {
+      throw new Error("Booking is already cancelled.");
+    }
+    this.status = "cancelled";
+  }
 }
