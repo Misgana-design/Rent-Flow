@@ -1,7 +1,7 @@
 "use client";
 
 // Presentation layer: collects user input, calls the Server Action, and shows feedback.
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import {
   createBookingAction,
   type BookingActionResult,
@@ -23,7 +23,7 @@ export function BookingForm({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<BookingActionResult | null>(null);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: ChangeEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setFeedback(null);
