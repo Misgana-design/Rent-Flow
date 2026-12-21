@@ -1,4 +1,4 @@
-// Zero-DB unit test using an in-memory fake that implements the domain port.
+import { describe, test, expect } from "vitest";
 import { createBooking } from "@/application/use-cases/create-booking";
 import { BookingOverlapError } from "@/domain/errors/domain-errors";
 import type {
@@ -20,40 +20,35 @@ class FakeBookingRepository implements BookingRepository {
   }
 }
 
-export async function runBookingOverlapCheck(): Promise<void> {
-  const repo = new FakeBookingRepository();
-  const range = new DateRange(new Date("2026-12-20"), new Date("2026-12-22"));
+describe("createBooking use case", () => {
+  test("rejects overlapping booking", async () => {
+    const repo = new FakeBookingRepository();
+    const range = new DateRange(new Date("2026-12-20"), new Date("2026-12-22"));
 
-  // First booking succeeds
-  await createBooking(
-    {
-      id: "bk-1",
-      itemId: "item-sony-a7",
-      renterId: "user-1",
-      dateRange: range,
-      totalPrice: Money.fromDollars(75),
-    },
-    { bookingRepo: repo },
-  );
-
-  // Overlapping second booking is rejected with BookingOverlapError
-  let threwOverlap = false;
-  try {
+    // First booking succeeds
     await createBooking(
       {
-        id: "bk-2",
+        id: "bk-1",
         itemId: "item-sony-a7",
-        renterId: "user-2",
+        renterId: "user-1",
         dateRange: range,
         totalPrice: Money.fromDollars(75),
       },
       { bookingRepo: repo },
     );
-  } catch (error) {
-    threwOverlap = error instanceof BookingOverlapError;
-  }
 
-  if (!threwOverlap) {
-    throw new Error("Expected BookingOverlapError for overlapping booking.");
-  }
-}
+    // Overlapping second booking is rejected with BookingOverlapError
+    await expect(
+      createBooking(
+        {
+          id: "bk-2",
+          itemId: "item-sony-a7",
+          renterId: "user-2",
+          dateRange: range,
+          totalPrice: Money.fromDollars(75),
+        },
+        { bookingRepo: repo },
+      ),
+    ).rejects.toThrow(BookingOverlapError);
+  });
+});
