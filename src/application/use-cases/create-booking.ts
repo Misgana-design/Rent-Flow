@@ -45,7 +45,9 @@ export async function createBooking(
   await deps.bookingRepo.save({
     id: booking.id,
     itemId: booking.itemId,
+    renterId: booking.renterId,
     dateRange: booking.dateRange,
+    totalPrice: booking.totalPrice,
     status: booking.status,
   });
 

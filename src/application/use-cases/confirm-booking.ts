@@ -1,35 +1,40 @@
-import { Booking } from "@/domain/entities/booking";
+// Application use case: confirms a pending booking, without Supabase or Next.js imports.
+import { BookingNotFoundError } from "@/domain/errors/domain-errors";
 import type { BookingRepository } from "@/domain/repositories/booking-repository";
-import { Money } from "@/domain/value-objects/money";
+import { Booking } from "@/domain/entities/booking";
+
+export interface ConfirmBookingInput {
+  bookingId: string;
+}
 
 export interface ConfirmBookingDeps {
   bookingRepo: BookingRepository;
 }
 
 export async function confirmBooking(
-  bookingId: string,
+  input: ConfirmBookingInput,
   deps: ConfirmBookingDeps,
-): Promise<{ id: string; status: "confirmed" }> {
-  const slot = await deps.bookingRepo.findById(bookingId);
+): Promise<Booking> {
+  const slot = await deps.bookingRepo.findById(input.bookingId);
 
   if (!slot) {
-    throw new Error(`Booking ${bookingId} was not found.`);
+    throw new BookingNotFoundError();
   }
 
-  // Rehydrate a minimal Booking entity so the domain enforces the status rule
+  // Rehydrate the domain entity: the repo returns a slot record, not a Booking.
   const booking = new Booking({
     id: slot.id,
     itemId: slot.itemId,
-    renterId: "unknown", // replaced once we store renterId on ExistingBookingSlot
+    renterId: slot.renterId,
     dateRange: slot.dateRange,
-    totalPrice: Money.fromCents(0),
+    totalPrice: slot.totalPrice,
     status: slot.status,
   });
 
-  // Domain rule decides if pending -> confirmed is allowed
+  // The entity owns the transition rule (only pending bookings can confirm).
   booking.confirm();
 
-  await deps.bookingRepo.updateStatus(booking.id, booking.status);
+  await deps.bookingRepo.updateStatus(slot.id, "confirmed");
 
-  return { id: booking.id, status: "confirmed" };
+  return booking;
 }

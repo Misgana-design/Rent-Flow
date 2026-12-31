@@ -10,3 +10,12 @@ export class BookingOverlapError extends Error {
     this.name = "BookingOverlapError";
   }
 }
+
+export class BookingNotFoundError extends Error {
+  readonly code = "BOOKING_NOT_FOUND";
+
+  constructor(message = "Booking not found.") {
+    super(message);
+    this.name = "BookingNotFoundError";
+  }
+}

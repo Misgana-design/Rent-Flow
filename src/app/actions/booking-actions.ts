@@ -2,7 +2,11 @@
 
 // Thin Next.js Server Action: adapts form/action input -> use case -> UI result.
 import { createBooking } from "@/application/use-cases/create-booking";
-import { BookingOverlapError } from "@/domain/errors/domain-errors";
+import { confirmBooking } from "@/application/use-cases/confirm-booking";
+import {
+  BookingNotFoundError,
+  BookingOverlapError,
+} from "@/domain/errors/domain-errors";
 import { DateRange } from "@/domain/value-objects/date-range";
 import { Money } from "@/domain/value-objects/money";
 import { SupabaseBookingRepository } from "@/infrastructure/repositories/supabase-booking-repository";
@@ -48,5 +52,29 @@ export async function createBookingAction(
       return { ok: false, message: error.message };
     }
     return { ok: false, message: "Could not create booking right now." };
+  }
+}
+
+export async function confirmBookingAction(
+  bookingId: string,
+): Promise<BookingActionResult> {
+  try {
+    const supabase = createServerSupabaseClient();
+    const bookingRepo = new SupabaseBookingRepository(supabase);
+
+    const booking = await confirmBooking({ bookingId }, { bookingRepo });
+
+    return {
+      ok: true,
+      message: `Booking ${booking.id} confirmed.`,
+    };
+  } catch (error) {
+    if (error instanceof BookingNotFoundError) {
+      return { ok: false, message: error.message };
+    }
+    if (error instanceof Error) {
+      return { ok: false, message: error.message };
+    }
+    return { ok: false, message: "Could not confirm booking right now." };
   }
 }
